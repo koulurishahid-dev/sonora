@@ -5,6 +5,7 @@ import { ViewType } from '@/types/music';
 import { getStorageEstimate } from '@/lib/db';
 import { formatFileSize } from '@/lib/utils';
 import { useTheme } from '@/context/ThemeContext';
+import { t } from '@/lib/i18n';
 import { usePlayer } from '@/context/PlayerContext';
 import { AtmosphereSelector } from '@/components/common/AtmosphereSelector';
 import {
@@ -48,7 +49,8 @@ export function HeaderBar({
   onOpenMobileMenu,
   onOpenSearch,
 }: HeaderBarProps) {
-  const { settings } = useTheme();
+  const { settings, updateSettings } = useTheme();
+  const lang = settings.language;
   const { isSideViewOpen, toggleSideView } = usePlayer();
   const [storageInfo, setStorageInfo] = useState<{ usage: number; quota: number; percent: number }>({
     usage: 0,
@@ -77,23 +79,24 @@ export function HeaderBar({
   }, [onOpenSearch]);
 
   const viewTitles: Record<ViewType, string> = {
-    home: 'Home',
-    explore: 'Explore',
-    search: 'Search',
+    home: t(lang, 'home'),
+    explore: t(lang, 'explore'),
+    search: t(lang, 'search'),
     library: 'Library',
-    'all-songs': 'All Songs',
-    playlists: 'Playlists',
+    'all-songs': t(lang, 'allSongs'),
+    playlists: t(lang, 'playlists'),
     'playlist-detail': 'Playlist',
-    liked: 'Favorites',
-    albums: 'Albums',
+    liked: t(lang, 'favorites'),
+    albums: t(lang, 'albums'),
     'album-detail': 'Album',
-    artists: 'Artists',
+    artists: t(lang, 'artists'),
     'artist-detail': 'Artist',
     'recently-played': 'Recent',
-    analytics: 'History & Stats',
+    analytics: t(lang, 'analytics'),
     offline: 'Offline',
+    diary: t(lang, 'diary'),
     'now-playing': 'Now Playing',
-    settings: 'Settings',
+    settings: t(lang, 'settings'),
   };
 
   return (
@@ -114,7 +117,6 @@ export function HeaderBar({
           onClick={() => onNavigate('home')}
           title="NAA PAATALU"
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/logo-icon.png"
             alt="NAA PAATALU"
@@ -132,6 +134,7 @@ export function HeaderBar({
             disabled={!canGoBack}
             className="p-1.5 rounded-full bg-[#141122] text-[#A99DBE] hover:text-[#F8F5FF] disabled:opacity-30 disabled:cursor-not-allowed transition-colors border border-[#302744]"
             title="Go back"
+            aria-label="Go back"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -140,6 +143,7 @@ export function HeaderBar({
             disabled={!canGoForward}
             className="p-1.5 rounded-full bg-[#141122] text-[#A99DBE] hover:text-[#F8F5FF] disabled:opacity-30 disabled:cursor-not-allowed transition-colors border border-[#302744]"
             title="Go forward"
+            aria-label="Go forward"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -147,8 +151,7 @@ export function HeaderBar({
 
         {/* Breadcrumb Pill */}
         <div className="hidden md:flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#141122] border border-[#302744] text-xs">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo-icon.png" alt="" className="w-3.5 h-3.5 object-contain" />
+          <img src="/logo-icon.png" alt="NAA PAATALU" className="w-3.5 h-3.5 object-contain" />
           <span className="text-[#A99DBE] font-medium">Naa Paatalu</span>
           <span className="text-[#302744]">&gt;</span>
           <span className="font-semibold text-[#F8F5FF] tracking-wide">{viewTitles[currentView] || 'Explore'}</span>
@@ -161,7 +164,7 @@ export function HeaderBar({
         className="flex-1 min-w-0 max-w-md mx-1 sm:mx-2 flex items-center gap-1.5 sm:gap-2.5 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-[#141122] hover:bg-[#171326] border border-[#302744] hover:border-[#A78BFA]/50 text-xs text-[#A99DBE] cursor-pointer transition-all shadow-sm group"
       >
         <Search className="w-3.5 h-3.5 shrink-0 text-[#A99DBE] group-hover:text-[#A78BFA] transition-colors" />
-        <span className="flex-1 min-w-0 truncate text-[11px] sm:text-xs">Search songs, artists...</span>
+        <span className="flex-1 min-w-0 truncate text-[11px] sm:text-xs">{t(lang, 'searchPlaceholder')}</span>
         <kbd className="hidden sm:inline-block text-[10px] bg-[#211A32] px-1.5 py-0.5 rounded border border-[#302744] font-mono text-[#C2B5D9]">
           Ctrl K
         </kbd>
@@ -215,6 +218,17 @@ export function HeaderBar({
         >
           <PanelRight className="w-3.5 h-3.5" />
           <span className="hidden xl:inline">Player Sidebar</span>
+        </button>
+
+        {/* Language Toggle (EN / తెలుగు) */}
+        <button
+          type="button"
+          onClick={() => updateSettings({ language: lang === 'te' ? 'en' : 'te' })}
+          className="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-[#141122] hover:bg-[#2A2140] border border-[#302744] text-[#CBD5E1] hover:text-[#F8FAFC] transition-colors shrink-0"
+          title="Switch Language (English / తెలుగు)"
+          aria-label="Switch Language between English and Telugu"
+        >
+          {lang === 'te' ? 'EN' : 'తెలుగు'}
         </button>
 
         {/* Atmosphere Selector */}

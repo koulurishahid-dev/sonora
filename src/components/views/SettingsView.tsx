@@ -11,6 +11,8 @@ import {
   importDatabaseFromJson,
   exportFullLibraryZip,
   importFullLibraryZip,
+  exportLibraryBackup,
+  importLibraryBackup,
   resetGeneratedSampleSongs,
   resetAllSongs,
 } from '@/lib/db';
@@ -221,6 +223,40 @@ export function SettingsView() {
       setIsRestoring(false);
       setRestoreProgress({ percent: 0, status: '' });
       if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const handleExportPersonalBackup = async () => {
+    try {
+      const json = await exportLibraryBackup();
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `naa-paatalu-playlists-diary-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup Exported', 'Playlists, favorites, and Vinyl Diary saved as JSON.', 'success');
+    } catch (err: any) {
+      showToast('Export Failed', err?.message || 'Unable to export JSON backup', 'error');
+    }
+  };
+
+  const handleImportPersonalBackup = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const counts = await importLibraryBackup(text);
+      showToast(
+        'Backup Imported',
+        `Restored ${counts.playlists} playlists, ${counts.favorites} favorites, and ${counts.diaryEntries} diary entries.`,
+        'success'
+      );
+    } catch (err: any) {
+      showToast('Import Failed', err?.message || 'Invalid backup file', 'error');
+    } finally {
+      e.target.value = '';
     }
   };
 
@@ -845,6 +881,34 @@ export function SettingsView() {
             className="hidden"
           />
         </div>
+
+        {/* Playlists, Favorites & Vinyl Diary JSON Export/Import */}
+        <div className="pt-3 border-t border-[#303038]/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold text-white">Playlists, Favorites &amp; Vinyl Diary (JSON)</p>
+            <p className="text-[11px] text-[#CBD5E1]">
+              Lightweight portable JSON backup for your curated playlists, liked tracks, and diary entries.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleExportPersonalBackup}
+              className="px-3.5 py-2 rounded-xl bg-[#25252D] hover:bg-[#303038] border border-[#303038] text-white text-xs font-semibold transition-colors"
+            >
+              Export JSON
+            </button>
+            <label className="px-3.5 py-2 rounded-xl bg-[#A78BFA]/20 hover:bg-[#A78BFA]/30 border border-[#A78BFA]/40 text-[#E9D5FF] text-xs font-semibold cursor-pointer transition-colors">
+              Import JSON
+              <input
+                type="file"
+                accept=".json,application/json"
+                onChange={handleImportPersonalBackup}
+                className="hidden"
+              />
+            </label>
+          </div>
+        </div>
       </section>
 
       {/* Storage Management */}
@@ -923,6 +987,25 @@ export function SettingsView() {
             <span>Open Interactive Cheatsheet (?)</span>
           </button>
         </div>
+      </section>
+
+      {/* Privacy & Legal Notice */}
+      <section className="p-6 rounded-2xl bg-[#19191F] border border-[#303038] space-y-3">
+        <div className="flex items-center gap-2.5 text-white">
+          <ShieldCheck className="w-5 h-5 text-emerald-400" />
+          <h2 className="text-base font-bold">Privacy &amp; Content Licensing</h2>
+        </div>
+        <p className="text-xs text-[#CBD5E1] leading-relaxed">
+          <strong>On-Device Privacy:</strong> Your playlists, favorites, Vinyl Diary reflections, listening
+          history, and uploaded audio files stay privately on your device inside browser storage. No
+          personal listening data is sold or shared.
+        </p>
+        <p className="text-xs text-[#CBD5E1] leading-relaxed">
+          <strong>Media Ownership:</strong> Local uploads and custom artwork are owned or licensed by you.
+          Pre-seeded catalog streams pointing to third-party CDNs (<code className="text-amber-300">aac.saavncdn.com</code> /{' '}
+          <code className="text-amber-300">c.saavncdn.com</code>) represent copyrighted Telugu film recordings and are
+          intended strictly for personal preview; remove or license them before public distribution.
+        </p>
       </section>
 
       {/* Danger Zone */}

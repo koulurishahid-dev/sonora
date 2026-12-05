@@ -12,6 +12,7 @@ import {
   SongLyrics,
   AppSettings,
   DownloadItem,
+  DiaryEntry,
 } from '@/types/music';
 
 export class SonoraDatabase extends Dexie {
@@ -25,6 +26,7 @@ export class SonoraDatabase extends Dexie {
   lyrics!: Table<SongLyrics, string>;
   settings!: Table<{ key: string; value: any }, string>;
   downloads!: Table<DownloadItem, string>;
+  diaryEntries!: Table<DiaryEntry, string>;
 
   constructor() {
     super('SonoraMusicDB');
@@ -40,10 +42,68 @@ export class SonoraDatabase extends Dexie {
       settings: 'key',
       downloads: 'id, songId, downloadedAt, status',
     });
+
+    this.version(2)
+      .stores({
+        songs: 'id, title, artist, album, year, genre, category, hash, isLocal, dateAdded, playCount, lastPlayedAt, isFavorite, isOfflineAvailable',
+        albums: 'id, title, artist, year',
+        artists: 'id, name',
+        playlists: 'id, title, createdAt, updatedAt',
+        playlistSongs: 'id, playlistId, songId, [playlistId+order]',
+        favorites: 'id, songId, addedAt',
+        listeningHistory: 'id, songId, playedAt',
+        lyrics: 'id, songId, updatedAt',
+        settings: 'key',
+        downloads: 'id, songId, downloadedAt, status',
+        diaryEntries: 'id, songId, mood, createdAt, updatedAt',
+      })
+      .upgrade(async tx => {
+        // Backfill category from genre if missing so indexed category queries remain consistent
+        await tx
+          .table('songs')
+          .toCollection()
+          .modify((song: Song) => {
+            if (!song.category && song.genre) {
+              song.category = song.genre;
+            }
+          });
+      });
   }
 }
 
 export const db = new SonoraDatabase();
+
+export function getStorageErrorMessage(err: unknown): string {
+  const name = (err as { name?: string })?.name || '';
+  const message = (err as { message?: string })?.message || String(err || '');
+  if (name === 'QuotaExceededError' || message.toLowerCase().includes('quota')) {
+    return 'Device storage is full. Free up space or export your playlists before adding more tracks.';
+  }
+  if (
+    name === 'SecurityError' ||
+    name === 'InvalidStateError' ||
+    name === 'OpenFailedError' ||
+    message.toLowerCase().includes('private') ||
+    message.toLowerCase().includes('indexeddb')
+  ) {
+    return 'Local browser storage is unavailable (private browsing mode or restricted permissions). Changes may not be saved.';
+  }
+  return 'Unable to access local storage. Export a backup of your playlists and diary to stay safe.';
+}
+
+export async function verifyStorageAccess(): Promise<{ ok: boolean; error?: string }> {
+  if (typeof window === 'undefined' || !('indexedDB' in window)) {
+    return { ok: false, error: 'Browser local storage (IndexedDB) is not supported in this environment.' };
+  }
+  try {
+    await db.open();
+    return { ok: true };
+  } catch (err) {
+    const error = getStorageErrorMessage(err);
+    window.dispatchEvent(new CustomEvent('sonora_storage_error', { detail: error }));
+    return { ok: false, error };
+  }
+}
 
 // In-memory cache for ObjectURLs to prevent memory leaks and recreate cleanly
 const objectUrlCache = new Map<string, string>();
@@ -102,19 +162,19 @@ export function getArtworkObjectUrl(songOrArtwork: Song | Album | Artist | Playl
   // 3. Dynamic Spotify fallback for any track or playlist missing artwork
   if ('category' in songOrArtwork || 'genre' in songOrArtwork) {
     const cat = (((songOrArtwork as any).category || (songOrArtwork as any).genre) || '').toLowerCase();
-    if (cat.includes('love') || cat.includes('romance')) return '/covers/telugu_romance.jpg';
-    if (cat.includes('mass') || cat.includes('beat') || cat.includes('party')) return '/covers/mass_party_beats.jpg';
-    if (cat.includes('sid sriram')) return '/covers/sid_sriram_essentials.jpg';
-    if (cat.includes('blockbuster') || cat.includes('composer')) return '/covers/blockbuster_hits.jpg';
+    if (cat.includes('love') || cat.includes('romance')) return '/covers/telugu_romance.webp';
+    if (cat.includes('mass') || cat.includes('beat') || cat.includes('party')) return '/covers/mass_party_beats.webp';
+    if (cat.includes('sid sriram')) return '/covers/sid_sriram_essentials.webp';
+    if (cat.includes('blockbuster') || cat.includes('composer')) return '/covers/blockbuster_hits.webp';
     if (cat.includes('folk') || cat.includes('teenmaar')) return '/covers/folk_beats.svg';
     if (cat.includes('90s') || cat.includes('vintage')) return '/covers/classics_90s.svg';
     if (cat.includes('devotional') || cat.includes('spiritual')) return '/covers/devotional_classics.svg';
-    if (cat.includes('classic') || cat.includes('nostalgia')) return '/covers/golden_classics.jpg';
-    if (cat.includes('melod')) return '/covers/soulful_melodies.jpg';
-    return '/covers/hot_hits_telugu.jpg';
+    if (cat.includes('classic') || cat.includes('nostalgia')) return '/covers/golden_classics.webp';
+    if (cat.includes('melod')) return '/covers/soulful_melodies.webp';
+    return '/covers/hot_hits_telugu.webp';
   }
 
-  return '/covers/hot_hits_telugu.jpg';
+  return '/covers/hot_hits_telugu.webp';
 }
 
 export function revokeAudioObjectUrl(songId: string) {
@@ -716,4 +776,85 @@ export async function deduplicateSongsInLibrary(): Promise<number> {
   }
 
   return duplicateIdsToDelete.length;
+}
+
+export interface LibraryBackupPayload {
+  app: 'NAA PAATALU';
+  schemaVersion: number;
+  exportedAt: string;
+  playlists: Playlist[];
+  playlistSongs: PlaylistSong[];
+  favorites: Favorite[];
+  diaryEntries: DiaryEntry[];
+}
+
+export async function exportLibraryBackup(): Promise<string> {
+  const [playlists, playlistSongs, favorites, diaryEntries] = await Promise.all([
+    db.playlists.toArray(),
+    db.playlistSongs.toArray(),
+    db.favorites.toArray(),
+    db.diaryEntries.toArray(),
+  ]);
+
+  const cleanPlaylists = playlists.map(({ artworkBlob: _ab, ...rest }) => rest);
+
+  const payload: LibraryBackupPayload = {
+    app: 'NAA PAATALU',
+    schemaVersion: 2,
+    exportedAt: new Date().toISOString(),
+    playlists: cleanPlaylists,
+    playlistSongs,
+    favorites,
+    diaryEntries,
+  };
+  return JSON.stringify(payload, null, 2);
+}
+
+export async function importLibraryBackup(jsonText: string): Promise<{
+  playlists: number;
+  favorites: number;
+  diaryEntries: number;
+}> {
+  let parsed: Partial<LibraryBackupPayload>;
+  try {
+    parsed = JSON.parse(jsonText);
+  } catch {
+    throw new Error('Invalid JSON file. Please select a valid NAA PAATALU backup file.');
+  }
+
+  if (!parsed || typeof parsed !== 'object') {
+    throw new Error('Backup file is empty or malformed.');
+  }
+
+  const playlists = Array.isArray(parsed.playlists) ? parsed.playlists : [];
+  const playlistSongs = Array.isArray(parsed.playlistSongs) ? parsed.playlistSongs : [];
+  const favorites = Array.isArray(parsed.favorites) ? parsed.favorites : [];
+  const diaryEntries = Array.isArray(parsed.diaryEntries) ? parsed.diaryEntries : [];
+
+  await db.transaction(
+    'rw',
+    [db.playlists, db.playlistSongs, db.favorites, db.diaryEntries, db.songs],
+    async () => {
+      if (playlists.length > 0) await db.playlists.bulkPut(playlists);
+      if (playlistSongs.length > 0) await db.playlistSongs.bulkPut(playlistSongs);
+      if (favorites.length > 0) {
+        await db.favorites.bulkPut(favorites);
+        const favIds = favorites.map(f => f.songId).filter(Boolean);
+        for (const id of favIds) {
+          await db.songs.update(id, { isFavorite: true });
+        }
+      }
+      if (diaryEntries.length > 0) await db.diaryEntries.bulkPut(diaryEntries);
+    }
+  );
+
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('sonora_library_updated'));
+  }
+
+  return {
+    playlists: playlists.length,
+    favorites: favorites.length,
+    diaryEntries: diaryEntries.length,
+  };
 }

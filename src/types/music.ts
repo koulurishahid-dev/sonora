@@ -113,6 +113,19 @@ export interface AppSettings {
   listenerBio?: string;
   atmosphere?: 'night' | 'focus' | 'relax' | 'energy' | 'lavender' | 'amethyst' | 'obsidian';
   hapticSoundEnabled?: boolean;
+  language?: 'en' | 'te';
+}
+
+export interface DiaryEntry {
+  id: string;
+  songId?: string;
+  songTitle?: string;
+  artist?: string;
+  artworkUrl?: string;
+  mood: 'nostalgic' | 'romantic' | 'peaceful' | 'energetic' | 'melancholy';
+  note: string;
+  createdAt: number;
+  updatedAt: number;
 }
 
 export interface DownloadItem {
@@ -139,6 +152,7 @@ export type ViewType =
   | 'recently-played'
   | 'analytics'
   | 'offline'
+  | 'diary'
   | 'now-playing'
   | 'settings';
 

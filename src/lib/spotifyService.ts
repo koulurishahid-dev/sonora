@@ -23,7 +23,7 @@ export const SPOTIFY_TELUGU_CATEGORIES: SpotifyCategoryDef[] = [
     spotifyPlaylistUrl: 'https://open.spotify.com/playlist/7jCOTOc9NBy41S7Uf4xfU1',
     description: 'Romantic songs in Telugu • The official 100-track Spotify playlist featuring Hridayam Lopala, Nuvvunte Chaley, Samayama, Chuttamalle, Kalaavathi, and top love melodies.',
     categoryTag: 'Love Songs',
-    coverImage: '/covers/telugu_romance.jpg',
+    coverImage: '/covers/telugu_romance.webp',
   },
   {
     id: 'pl_spotify_melodies',
@@ -32,7 +32,7 @@ export const SPOTIFY_TELUGU_CATEGORIES: SpotifyCategoryDef[] = [
     spotifyPlaylistUrl: 'https://open.spotify.com/playlist/37i9dQZF1DX8g9f76aYdYJ',
     description: 'Acoustic guitar strings, soothing vocals and peaceful Telugu melodies for late nights.',
     categoryTag: 'Melodies',
-    coverImage: '/covers/soulful_melodies.jpg',
+    coverImage: '/covers/soulful_melodies.webp',
   },
   {
     id: 'pl_spotify_mass_beats',
@@ -41,7 +41,7 @@ export const SPOTIFY_TELUGU_CATEGORIES: SpotifyCategoryDef[] = [
     spotifyPlaylistUrl: 'https://open.spotify.com/playlist/37i9dQZF1DX143p2W54hBv',
     description: 'High-energy chartbusters, energetic drums, party anthems and Telugu mass numbers.',
     categoryTag: 'Mass & Beats',
-    coverImage: '/covers/mass_party_beats.jpg',
+    coverImage: '/covers/mass_party_beats.webp',
   },
   {
     id: 'pl_spotify_sid_sriram',
@@ -50,7 +50,7 @@ export const SPOTIFY_TELUGU_CATEGORIES: SpotifyCategoryDef[] = [
     spotifyPlaylistUrl: 'https://open.spotify.com/playlist/37i9dQZF1DXb5Hc9BmAT8t',
     description: 'Every iconic Sid Sriram Telugu chartbuster in one uninterrupted collection.',
     categoryTag: 'Sid Sriram',
-    coverImage: '/covers/sid_sriram_essentials.jpg',
+    coverImage: '/covers/sid_sriram_essentials.webp',
   },
   {
     id: 'pl_spotify_blockbusters',
@@ -59,7 +59,7 @@ export const SPOTIFY_TELUGU_CATEGORIES: SpotifyCategoryDef[] = [
     spotifyPlaylistUrl: 'https://open.spotify.com/playlist/37i9dQZF1DX7F6jFh4k3uF',
     description: 'Electrifying blockbusters and viral hits composed by DSP, Thaman S, and Anirudh.',
     categoryTag: 'Blockbusters',
-    coverImage: '/covers/blockbuster_hits.jpg',
+    coverImage: '/covers/blockbuster_hits.webp',
   },
   {
     id: 'pl_spotify_travel_melodies',
@@ -68,7 +68,7 @@ export const SPOTIFY_TELUGU_CATEGORIES: SpotifyCategoryDef[] = [
     spotifyPlaylistUrl: 'https://open.spotify.com/playlist/1BoRpOjbTUlsXSdAWOueXZ',
     description: 'Breezy acoustic guitars, wanderlust highway anthems and soulful Telugu road trip melodies.',
     categoryTag: 'Telugu Travel Melodies',
-    coverImage: '/covers/telugu_travel_melodies.jpg',
+    coverImage: '/covers/telugu_travel_melodies.webp',
   },
 ];
 

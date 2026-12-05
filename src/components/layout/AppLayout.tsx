@@ -1,13 +1,13 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import dynamic from 'next/dynamic';
 import { ViewType, Song, Playlist } from '@/types/music';
 import { Sidebar } from './Sidebar';
 import { HeaderBar } from './HeaderBar';
 import { RightSidebar } from './RightSidebar';
 import { MobileNavBar } from './MobileNavBar';
 import { BottomPlayer } from '../player/BottomPlayer';
-import { NowPlayingModal } from '../player/NowPlayingModal';
 import { QueueDrawer } from '../player/QueueDrawer';
 import { UploadModal } from '../modals/UploadModal';
 import { AddLinkModal } from '../modals/AddLinkModal';
@@ -15,12 +15,34 @@ import { CreatePlaylistModal } from '../modals/CreatePlaylistModal';
 import { EditSongModal } from '../modals/EditSongModal';
 import { SongContextMenu } from '../modals/SongContextMenu';
 import { SpotifyImportModal } from '../modals/SpotifyImportModal';
-import { LyricsPanel } from '../player/LyricsPanel';
 import { CinematicSmokeAtmosphere } from '../common/CinematicSmokeAtmosphere';
 import { usePlayer } from '@/context/PlayerContext';
 import { useTheme } from '@/context/ThemeContext';
-import { Lock, Radio, Disc } from 'lucide-react';
+import { useToast } from '@/context/ToastContext';
+import { t } from '@/lib/i18n';
+import { Lock, WifiOff, AlertTriangle, Disc } from 'lucide-react';
 import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
+
+const NowPlayingModal = dynamic(
+  () => import('../player/NowPlayingModal').then(m => m.NowPlayingModal),
+  { ssr: false }
+);
+const LyricsPanel = dynamic(
+  () => import('../player/LyricsPanel').then(m => m.LyricsPanel),
+  { ssr: false }
+);
+const SettingsView = dynamic(
+  () => import('../views/SettingsView').then(m => m.SettingsView),
+  { ssr: false }
+);
+const VinylDiaryView = dynamic(
+  () => import('../views/VinylDiaryView').then(m => m.VinylDiaryView),
+  { ssr: false }
+);
+const ListeningAnalyticsView = dynamic(
+  () => import('../views/ListeningAnalyticsView').then(m => m.ListeningAnalyticsView),
+  { ssr: false }
+);
 
 // Views
 import { HomeView } from '../views/HomeView';
@@ -36,14 +58,11 @@ import { ArtistDetailView } from '../views/ArtistDetailView';
 import { RecentlyPlayedView } from '../views/RecentlyPlayedView';
 import { OfflineView } from '../views/OfflineView';
 import { SearchView } from '../views/SearchView';
-import { SettingsView } from '../views/SettingsView';
 import { ExploreView } from '../views/ExploreView';
-import { ListeningAnalyticsView } from '../views/ListeningAnalyticsView';
 import { KeyboardShortcutsModal } from '../modals/KeyboardShortcutsModal';
 import { SmartAiPlaylistModal } from '../modals/SmartAiPlaylistModal';
-import { seedCuratedPersonalMusic, CURATED_TELUGU_SONGS } from '@/lib/audioSynthesis';
 import { importAllSpotifyTeluguCategories, syncNewRomanticSpotifyPlaylist } from '@/lib/spotifyService';
-import { db, deduplicateSongsInLibrary } from '@/lib/db';
+import { db, verifyStorageAccess, getStorageErrorMessage } from '@/lib/db';
 import { triggerBackgroundCloudSync } from '@/lib/cloudSync';
 
 let isAutoSeedingInProgress = false;
@@ -57,8 +76,51 @@ export function AppLayout() {
     isSideViewOpen,
     toggleSideView,
     isPlaying,
+    audioError,
+    nextTrack,
   } = usePlayer();
   const { settings } = useTheme();
+  const { showToast } = useToast();
+  const [isOffline, setIsOffline] = useState(false);
+  const [storageError, setStorageError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    setIsOffline(!navigator.onLine);
+    const onOnline = () => setIsOffline(false);
+    const onOffline = () => setIsOffline(true);
+    const onStorageErr = (e: Event) => {
+      const detail = (e as CustomEvent<string>).detail;
+      if (detail) setStorageError(detail);
+    };
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('sonora_storage_error', onStorageErr);
+
+    verifyStorageAccess().then(res => {
+      if (!res.ok && res.error) setStorageError(res.error);
+    });
+
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('sonora_storage_error', onStorageErr);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (audioError) {
+      showToast(
+        t(settings.language, 'audioErrorTitle'),
+        audioError,
+        'error',
+        {
+          label: t(settings.language, 'skipToNext'),
+          onClick: () => nextTrack(),
+        }
+      );
+    }
+  }, [audioError, nextTrack, settings.language, showToast]);
 
   // Navigation History
   const [history, setHistory] = useState<{ view: ViewType; param?: string }[]>([
@@ -127,6 +189,10 @@ export function AppLayout() {
         await importAllSpotifyTeluguCategories();
       } catch (e) {
         console.warn('Initial seeding error:', e);
+        const msg = getStorageErrorMessage(e);
+        if (msg.toLowerCase().includes('storage') || msg.toLowerCase().includes('quota')) {
+          setStorageError(msg);
+        }
       } finally {
         isAutoSeedingInProgress = false;
         triggerBackgroundCloudSync(4000);
@@ -191,8 +257,7 @@ export function AppLayout() {
 
           <div>
             <div className="flex items-center justify-center gap-2 mb-2">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/logo-icon.png" alt="" className="w-8 h-8 object-contain drop-shadow-[0_0_10px_rgba(168,85,247,0.5)]" />
+              <img src="/logo-icon.png" alt="NAA PAATALU" className="w-8 h-8 object-contain drop-shadow-[0_0_10px_rgba(168,85,247,0.5)]" />
               <h1 className="text-xl font-extrabold text-white">NAA PAATALU Vault</h1>
             </div>
             <p className="text-xs text-[#A1A1AA] mt-1.5 leading-relaxed">
@@ -302,6 +367,37 @@ export function AppLayout() {
             onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
             onOpenSearch={() => handleNavigate('search')}
           />
+
+          {/* Offline Banner */}
+          {isOffline && (
+            <div
+              role="status"
+              className="px-4 py-2 bg-amber-950/90 border-b border-amber-500/40 text-amber-100 text-xs flex items-center justify-center gap-2 z-20"
+            >
+              <WifiOff className="w-3.5 h-3.5 shrink-0 text-amber-300" />
+              <span>{t(settings.language, 'offlineBanner')}</span>
+            </div>
+          )}
+
+          {/* Storage Error Banner */}
+          {storageError && (
+            <div
+              role="alert"
+              className="px-4 py-2 bg-rose-950/90 border-b border-rose-500/40 text-rose-100 text-xs flex items-center justify-between gap-2 z-20"
+            >
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-rose-300" />
+                <span>{storageError}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setStorageError(null)}
+                className="text-rose-200 hover:text-white underline text-[11px] shrink-0"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
 
         {/* Dynamic View Body with Smooth Cinematic Page Transitions */}
         <main className="flex-1 overflow-y-auto relative pb-36 md:pb-6">
@@ -430,6 +526,8 @@ export function AppLayout() {
                   onSongContextMenu={handleSongContextMenu}
                 />
               )}
+
+              {currentRoute.view === 'diary' && <VinylDiaryView />}
 
               {currentRoute.view === 'settings' && <SettingsView />}
             </motion.div>

@@ -18,7 +18,10 @@ import {
   ChevronRight,
   Search,
   Wand2,
+  BookOpen,
 } from 'lucide-react';
+import { useTheme } from '@/context/ThemeContext';
+import { t } from '@/lib/i18n';
 
 interface SidebarProps {
   currentView: ViewType;
@@ -41,16 +44,19 @@ export function Sidebar({
   onToggleCollapse,
   className = '',
 }: SidebarProps) {
+  const { settings } = useTheme();
+  const lang = settings.language;
   const navItems: { view: ViewType; label: string; icon: any }[] = [
-    { view: 'home', label: 'Home', icon: HomeIcon },
-    { view: 'explore', label: 'Explore', icon: Compass },
-    { view: 'all-songs', label: 'All Songs', icon: Music2 },
-    { view: 'playlists', label: 'Playlists', icon: ListMusic },
-    { view: 'liked', label: 'Favorites', icon: Heart },
-    { view: 'artists', label: 'Artists', icon: User },
-    { view: 'albums', label: 'Albums', icon: Disc },
-    { view: 'analytics', label: 'History & Stats', icon: BarChart3 },
-    { view: 'search', label: 'Search', icon: Search },
+    { view: 'home', label: t(lang, 'home'), icon: HomeIcon },
+    { view: 'explore', label: t(lang, 'explore'), icon: Compass },
+    { view: 'all-songs', label: t(lang, 'allSongs'), icon: Music2 },
+    { view: 'playlists', label: t(lang, 'playlists'), icon: ListMusic },
+    { view: 'liked', label: t(lang, 'favorites'), icon: Heart },
+    { view: 'artists', label: t(lang, 'artists'), icon: User },
+    { view: 'albums', label: t(lang, 'albums'), icon: Disc },
+    { view: 'diary', label: t(lang, 'diary'), icon: BookOpen },
+    { view: 'analytics', label: t(lang, 'analytics'), icon: BarChart3 },
+    { view: 'search', label: t(lang, 'search'), icon: Search },
   ];
 
   return (
@@ -67,7 +73,6 @@ export function Sidebar({
             className="flex items-center gap-2 cursor-pointer group flex-1 min-w-0 mr-1"
             title="NAA PAATALU – Every Song. Every Emotion. My World."
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/logo.png"
               alt="NAA PAATALU"
@@ -82,7 +87,6 @@ export function Sidebar({
             className="w-10 h-10 flex items-center justify-center mx-auto cursor-pointer group"
             title="NAA PAATALU – Every Song. Every Emotion."
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/logo-icon.png"
               alt="NAA PAATALU"
@@ -95,6 +99,7 @@ export function Sidebar({
           onClick={onToggleCollapse}
           className="p-1.5 rounded-lg text-[#A99DBE] hover:text-[#F8F5FF] hover:bg-[#141122] hidden md:block transition-colors"
           title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
+          aria-label={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
         >
           {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
         </button>
@@ -112,7 +117,7 @@ export function Sidebar({
           title="Add Music"
         >
           <Plus className="w-4 h-4 text-[#A78BFA] stroke-[3]" />
-          {!isCollapsed && <span>Add to Collection</span>}
+          {!isCollapsed && <span>{t(lang, 'addToCollection')}</span>}
         </button>
 
         {onOpenAiGenerator && (
@@ -126,7 +131,7 @@ export function Sidebar({
             title="Smart AI Playlist Curator"
           >
             <Wand2 className="w-3.5 h-3.5 text-[#C084FC]" />
-            {!isCollapsed && <span>AI Smart Curator</span>}
+            {!isCollapsed && <span>{t(lang, 'aiCurator')}</span>}
           </button>
         )}
       </div>

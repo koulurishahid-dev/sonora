@@ -1,25 +1,33 @@
 {
-  "name": "NAA PAATALU – Every Song. Every Emotion. My World.",
+  "name": "NAA PAATALU (నా పాటలు) – Every Song. Every Emotion.",
   "short_name": "NAA PAATALU",
-  "description": "NAA PAATALU (నా పాటలు) – Telugu Music Sanctuary & Midnight Vinyl Studio",
+  "description": "NAA PAATALU (నా పాటలు) – Private Telugu Music Sanctuary, Vinyl Diary & Midnight Smoke Listening Room.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "display_override": ["standalone", "window-controls-overlay"],
-  "background_color": "#050309",
-  "theme_color": "#7026B9",
+  "background_color": "#07070A",
+  "theme_color": "#07070A",
   "orientation": "any",
   "categories": ["music", "audio", "entertainment"],
   "icons": [
     {
-      "src": "/logo-icon.png",
-      "sizes": "341x341",
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
-      "src": "/logo.png",
-      "sizes": "1024x341",
-      "type": "image/png"
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

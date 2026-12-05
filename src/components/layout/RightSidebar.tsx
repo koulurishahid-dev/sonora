@@ -187,7 +187,7 @@ export function RightSidebar({ isOpen = true, onToggle }: RightSidebarProps) {
             Player Sidebar
           </span>
           <span className="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold tracking-wider bg-white/[0.06] text-[#CBD5E1] border border-white/[0.08]">
-            320K HI-RES
+            320K AAC
           </span>
         </div>
 
@@ -367,9 +367,9 @@ export function RightSidebar({ isOpen = true, onToggle }: RightSidebarProps) {
                         </div>
                       </div>
 
-                      {/* Hi-Res Badge */}
+                      {/* Audio Format Badge */}
                       <div className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-[#090812]/80 backdrop-blur-md border border-[#302744] text-[9px] font-mono font-bold tracking-wider text-[#D8B4FE]">
-                        HI-RES
+                        320K AAC
                       </div>
                     </div>
                   </div>

@@ -219,7 +219,6 @@ export function NowPlayingModal() {
             </button>
 
             <div className="flex items-center gap-1.5 sm:gap-2 pl-1 sm:pl-2">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/logo-icon.png" alt="NAA PAATALU" className="w-5 h-5 object-contain drop-shadow-[0_0_8px_rgba(168,85,247,0.5)]" />
               <span className="text-xs sm:text-sm tracking-[0.15em] sm:tracking-[0.2em] font-black uppercase text-[#F8F5FF]">
                 NAA PAATALU

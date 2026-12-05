@@ -64,14 +64,12 @@ export async function syncLocalToMongoDB(): Promise<{
     ]);
 
     const songs = rawSongs.map((s: Song) => {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { audioBlob, artworkBlob, ...rest } = s;
+      const { audioBlob: _ab, artworkBlob: _art, ...rest } = s;
       return rest;
     });
 
     const playlists = rawPlaylists.map((p: Playlist) => {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { artworkBlob, ...rest } = p;
+      const { artworkBlob: _art, ...rest } = p;
       return rest;
     });
 
