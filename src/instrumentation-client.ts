@@ -167,4 +167,50 @@ if (typeof window !== 'undefined') {
   if (typeof (window as any).AudioContext === 'undefined' && typeof (window as any).webkitAudioContext !== 'undefined') {
     (window as any).AudioContext = (window as any).webkitAudioContext;
   }
+
+  // 13. MediaQueryList.addEventListener / removeEventListener fallback for iOS 12 Safari
+  // (Framer Motion's <MotionConfig> calls matchMedia(...).addEventListener('change', ...),
+  // which throws TypeError on Safari < 14 because only addListener/removeListener exist.)
+  if (typeof window.matchMedia === 'function') {
+    const testMql = window.matchMedia('(min-width: 0px)');
+    if (testMql && typeof testMql.addEventListener !== 'function') {
+      const mqlProto = (window as any).MediaQueryList?.prototype || Object.getPrototypeOf(testMql);
+      if (mqlProto && typeof mqlProto.addEventListener !== 'function') {
+        mqlProto.addEventListener = function (_type: string, listener: any) {
+          if (typeof this.addListener === 'function' && typeof listener === 'function') {
+            this.addListener(listener);
+          }
+        };
+        mqlProto.removeEventListener = function (_type: string, listener: any) {
+          if (typeof this.removeListener === 'function' && typeof listener === 'function') {
+            this.removeListener(listener);
+          }
+        };
+      }
+    }
+  }
+
+  // 14. AbortSignal.any / AbortSignal.timeout fallback for iOS 12 Safari
+  if (typeof AbortSignal !== 'undefined') {
+    if (typeof (AbortSignal as any).any !== 'function') {
+      (AbortSignal as any).any = function (signals: AbortSignal[]) {
+        const controller = new AbortController();
+        for (const sig of signals) {
+          if (sig.aborted) {
+            controller.abort((sig as any).reason);
+            return controller.signal;
+          }
+          sig.addEventListener('abort', () => controller.abort((sig as any).reason), { once: true });
+        }
+        return controller.signal;
+      };
+    }
+    if (typeof (AbortSignal as any).timeout !== 'function') {
+      (AbortSignal as any).timeout = function (ms: number) {
+        const controller = new AbortController();
+        setTimeout(() => controller.abort(new Error('TimeoutError')), ms);
+        return controller.signal;
+      };
+    }
+  }
 }
