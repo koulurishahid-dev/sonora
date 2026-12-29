@@ -1,7 +1,43 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { Component, useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
+
+class ShellErrorBoundary extends Component<
+  { children: React.ReactNode; onReset: () => void },
+  { hasError: boolean; errorMessage: string }
+> {
+  constructor(props: { children: React.ReactNode; onReset: () => void }) {
+    super(props);
+    this.state = { hasError: false, errorMessage: '' };
+  }
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, errorMessage: error?.message || 'Initialization failed' };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#050309] text-white px-6 text-center">
+          <div className="max-w-sm w-full bg-[#111117] border border-white/10 rounded-2xl p-6 space-y-4">
+            <h2 className="text-lg font-bold text-[#F8FAFC]">Unable to start NAA PAATALU</h2>
+            <p className="text-xs text-[#CBD5E1]">{this.state.errorMessage}</p>
+            <button
+              type="button"
+              onClick={() => {
+                this.setState({ hasError: false, errorMessage: '' });
+                this.props.onReset();
+              }}
+              className="px-4 py-2 rounded-lg bg-[#A78BFA] text-[#07070A] font-bold text-xs hover:bg-[#C4B5FD] transition-colors"
+            >
+              Retry
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 function FastAppLoader({ onRetry }: { onRetry?: () => void }) {
   const [timedOut, setTimedOut] = useState(false);
@@ -81,5 +117,9 @@ export function ClientAppShell() {
     return <FastAppLoader onRetry={() => setMountKey(k => k + 1)} />;
   }
 
-  return <AppLayout key={mountKey} />;
+  return (
+    <ShellErrorBoundary onReset={() => setMountKey(k => k + 1)}>
+      <AppLayout key={mountKey} />
+    </ShellErrorBoundary>
+  );
 }

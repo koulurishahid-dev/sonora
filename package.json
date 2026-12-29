@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "postbuild": "node scripts/fix-safari12-css.mjs",
     "start": "next start",
     "lint": "eslint"
   },
@@ -32,5 +33,12 @@
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
-  }
+  },
+  "browserslist": [
+    "ios_saf >= 12",
+    "safari >= 12",
+    "chrome >= 70",
+    "edge >= 79",
+    "firefox >= 67"
+  ]
 }

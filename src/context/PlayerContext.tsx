@@ -318,8 +318,12 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   // Initialize Web Audio API 5-Band Equalizer nodes
   const initWebAudio = useCallback(() => {
     if (!audioRef.current || audioCtxRef.current) return;
+    // Skip Web Audio media-element hijacking on legacy iOS 12 (webkitAudioContext only)
+    // so native <audio> playback is never muted or blocked.
+    if (typeof window === 'undefined' || !('AudioContext' in window)) return;
     try {
       const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioCtx) return;
       const ctx = new AudioCtx();
       audioCtxRef.current = ctx;
 
@@ -455,7 +459,9 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       audio = new Audio();
       audio.id = 'sonora-core-audio';
       audio.preload = 'auto';
-      audio.crossOrigin = 'anonymous';
+      if ('AudioContext' in window) {
+        audio.crossOrigin = 'anonymous';
+      }
       audio.setAttribute('playsinline', 'true');
       audio.setAttribute('webkit-playsinline', 'true');
       audio.setAttribute('x-webkit-airplay', 'allow');
@@ -620,37 +626,49 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         artworkList.push({ src: '/icon.svg', sizes: '512x512', type: 'image/svg+xml' });
       }
 
-      navigator.mediaSession.metadata = new MediaMetadata({
-        title: currentSong.title,
-        artist: currentSong.artist,
-        album: currentSong.album || contextName || 'Naa Paatalu Studio',
-        artwork: artworkList,
-      });
+      if (typeof MediaMetadata !== 'undefined') {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: currentSong.title,
+          artist: currentSong.artist,
+          album: currentSong.album || contextName || 'Naa Paatalu Studio',
+          artwork: artworkList,
+        });
+      }
 
       navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused';
 
-      navigator.mediaSession.setActionHandler('play', async () => {
+      const safeSetHandler = (action: MediaSessionAction, handler: MediaSessionActionHandler) => {
+        try {
+          if (typeof navigator.mediaSession.setActionHandler === 'function') {
+            navigator.mediaSession.setActionHandler(action, handler);
+          }
+        } catch {
+          // Ignore unsupported MediaSession actions on older Safari
+        }
+      };
+
+      safeSetHandler('play', async () => {
         if (audioCtxRef.current && audioCtxRef.current.state === 'suspended') {
           audioCtxRef.current.resume().catch(() => {});
         }
         try {
           await audioRef.current?.play();
-        } catch (e) {}
+        } catch {}
       });
 
-      navigator.mediaSession.setActionHandler('pause', () => {
+      safeSetHandler('pause', () => {
         audioRef.current?.pause();
       });
 
-      navigator.mediaSession.setActionHandler('previoustrack', () => {
+      safeSetHandler('previoustrack', () => {
         prevTrackRef.current();
       });
 
-      navigator.mediaSession.setActionHandler('nexttrack', () => {
+      safeSetHandler('nexttrack', () => {
         nextTrackRef.current();
       });
 
-      navigator.mediaSession.setActionHandler('seekto', (details) => {
+      safeSetHandler('seekto', (details) => {
         if (details.seekTime !== undefined && audioRef.current) {
           audioRef.current.currentTime = details.seekTime;
           setCurrentTime(details.seekTime);
