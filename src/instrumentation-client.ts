@@ -70,6 +70,22 @@ if (typeof window !== 'undefined') {
       return this[idx];
     };
   }
+  if (typeof (Array.prototype as any).findLast !== 'function') {
+    (Array.prototype as any).findLast = function (predicate: any, thisArg?: any) {
+      for (let i = this.length - 1; i >= 0; i--) {
+        if (predicate.call(thisArg, this[i], i, this)) return this[i];
+      }
+      return undefined;
+    };
+  }
+  if (typeof (Array.prototype as any).findLastIndex !== 'function') {
+    (Array.prototype as any).findLastIndex = function (predicate: any, thisArg?: any) {
+      for (let i = this.length - 1; i >= 0; i--) {
+        if (predicate.call(thisArg, this[i], i, this)) return i;
+      }
+      return -1;
+    };
+  }
   if (typeof (String.prototype as any).at !== 'function') {
     (String.prototype as any).at = function (n: number) {
       const len = this.length;
